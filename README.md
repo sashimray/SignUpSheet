@@ -1,11 +1,11 @@
-# Ben Photography — APA Gala Sign-Up Sheet
+# Offline Sign-Up Sheet
 
 A self-contained, offline-first sign-up form designed for use at an event counter. No server, no login, no internet required to collect responses.
 
 ---
 
-## Use Case
-
+## Use Case 
+### Ben Photography — APA Gala
 This form is intended to run on a single laptop or desktop at an event counter. Attendees walk up, fill in their details, and hit Submit. The organiser does not need to be present — the form resets automatically after each submission.
 
 **Collected fields:**
