@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ben Photography — APA Gala Sign-Up</title>
+  <script src="xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #1a1a2e;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #222;
+      padding: 0 16px 80px;
+    }
+
+    /* ── File status bar ── */
+    #fileBar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      flex-wrap: wrap;
+    }
+    #fileBar.no-file {
+      background: #3b1f00;
+      color: #f5a623;
+      border-bottom: 1px solid #6b3a00;
+    }
+    #fileBar.file-ok {
+      background: #0e2e1a;
+      color: #34a853;
+      border-bottom: 1px solid #1a5c35;
+    }
+    #fileBar.resume {
+      background: #1a2540;
+      color: #7aadff;
+      border-bottom: 1px solid #2a4a80;
+    }
+    .btn-file {
+      padding: 7px 16px;
+      background: rgba(255,255,255,0.12);
+      color: inherit;
+      border: 1px solid currentColor;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn-file:hover { background: rgba(255,255,255,0.22); }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin: 36px 0;
+    }
+    header h1 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      color: #c9a84c;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+    }
+    header p {
+      color: #b0a07a;
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+    .gold-line {
+      width: 80px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+      margin: 14px auto 0;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 36px 40px;
+      max-width: 600px;
+      margin: 0 auto 32px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+    }
+
+    /* ── Form ── */
+    .field-group { margin-bottom: 24px; }
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #444;
+      margin-bottom: 8px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 7px;
+      font-size: 1rem;
+      color: #222;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="number"]:focus {
+      border-color: #c9a84c;
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+    }
+
+    /* Radio pills */
+    .radio-group { display: flex; gap: 12px; }
+    .radio-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 10px 22px;
+      border: 1.5px solid #ddd;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #555;
+      transition: all 0.18s;
+      user-select: none;
+    }
+    .radio-label input[type="radio"] {
+      accent-color: #c9a84c;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .radio-label:has(input:checked) {
+      border-color: #c9a84c;
+      background: #fdf8ec;
+      color: #8a6e1e;
+    }
+
+    /* Copies field transition */
+    #copiesGroup {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.28s ease, opacity 0.22s ease, margin-bottom 0.22s ease;
+      margin-bottom: 0;
+    }
+    #copiesGroup.visible {
+      max-height: 100px;
+      opacity: 1;
+      margin-bottom: 24px;
+    }
+    input[type="number"] { max-width: 140px; }
+
+    /* Validation */
+    input.input-error {
+      border-color: #c0392b;
+      box-shadow: 0 0 0 3px rgba(192,57,43,0.12);
+    }
+    .error-msg {
+      color: #c0392b;
+      font-size: 0.82rem;
+      margin-top: 5px;
+      display: none;
+    }
+    .error-msg.visible { display: block; }
+
+    /* Submit button */
+    .btn-submit {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background: #c9a84c;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.18s, transform 0.1s;
+    }
+    .btn-submit:hover { background: #b8923e; }
+    .btn-submit:active { transform: scale(0.99); }
+
+    /* ── Divider ── */
+    .divider {
+      max-width: 600px;
+      margin: 0 auto 28px;
+      border: none;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* ── Admin Panel ── */
+    .admin-card {
+      background: #12122a;
+      border: 1px solid rgba(201,168,76,0.25);
+      border-radius: 12px;
+      max-width: 900px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .admin-toggle {
+      width: 100%;
+      padding: 16px 24px;
+      background: transparent;
+      border: none;
+      color: #c9a84c;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .admin-toggle:hover { background: rgba(201,168,76,0.06); }
+    .admin-toggle .arrow { transition: transform 0.2s; font-size: 0.8rem; }
+    .admin-toggle.open .arrow { transform: rotate(180deg); }
+
+    .admin-body { display: none; padding: 0 24px 24px; }
+    .admin-body.open { display: block; }
+
+    .admin-actions { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .btn-action {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-action:hover { opacity: 0.85; }
+    .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-excel { background: #217346; color: #fff; }
+    .btn-sync  { background: #1a73e8; color: #fff; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; color: #ccc; }
+    th {
+      background: rgba(201,168,76,0.12);
+      color: #c9a84c;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.07em;
+      padding: 10px 12px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      vertical-align: middle;
+    }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .empty-msg { color: #666; text-align: center; padding: 28px; font-style: italic; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .dot-green { background: #34a853; }
+    .dot-amber { background: #f9ab00; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #2a2a4a;
+      color: #c9a84c;
+      border: 1px solid rgba(201,168,76,0.4);
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 480px) {
+      .card { padding: 24px 20px; }
+      #fileBar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- File status bar -->
+  <div id="fileBar" class="no-file">
+    <span id="fileStatus">&#9888; No data file selected — click to choose where submissions are saved.</span>
+    <button class="btn-file" id="fileBarBtn" onclick="fileBarAction()">Select Data File</button>
+  </div>
+
+  <header>
+    <h1>Ben Photography<br>APA Gala</h1>
+    <p>Event Sign-Up Sheet</p>
+    <div class="gold-line"></div>
+  </header>
+
+  <!-- Sign-Up Form -->
+  <div class="card">
+    <form id="signupForm" novalidate>
+
+      <div class="field-group">
+        <label class="field-label" for="name">Full Name <span style="color:#c9a84c">*</span></label>
+        <input type="text" id="name" autocomplete="off" placeholder="Enter your full name" required />
+        <div class="error-msg" id="nameError">Please enter your full name.</div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="email">Email Address <span style="color:#c9a84c">*</span></label>
+        <input type="email" id="email" autocomplete="off" placeholder="you@example.com" required />
+        <div class="error-msg" id="emailError">Please enter a valid email address.</div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Would you like a print? <span style="color:#c9a84c">*</span></label>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="print" value="Yes" checked /> Yes
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="print" value="No" /> No
+          </label>
+        </div>
+        <div id="printError" class="error-msg">Please select Yes or No.</div>
+      </div>
+
+      <div id="copiesGroup" class="visible">
+        <div class="field-group" style="margin-bottom:0">
+          <label class="field-label" for="copies">How many copies?</label>
+          <input type="number" id="copies" min="1" max="99" value="1" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Submit</button>
+
+    </form>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- Admin Panel -->
+  <div class="admin-card">
+    <button class="admin-toggle" id="adminToggle" aria-expanded="false">
+      <span>Admin Panel — <span id="submissionCount">0</span> submission(s)</span>
+      <span class="arrow">&#9660;</span>
+    </button>
+    <div class="admin-body" id="adminBody">
+      <div class="admin-actions">
+        <button class="btn-action btn-excel" onclick="exportToExcel()">Export to Excel</button>
+        <button class="btn-action btn-sync"  id="syncBtn" onclick="syncToGoogleSheets()">Sync to Google Sheets</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Print?</th>
+              <th>Copies</th>
+              <th>Synced</th>
+            </tr>
+          </thead>
+          <tbody id="submissionsBody">
+            <tr><td class="empty-msg" colspan="6">No submissions yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // ============================================================
+    // CONFIGURATION
+    // ============================================================
+    const CONFIG = {
+      APPS_SCRIPT_URL: "",   // paste your deployed Apps Script URL here
+      EXPORT_FILENAME: "ben_photography_apa_gala_signups.xlsx"
+    };
+
+    // ── State ────────────────────────────────────────────────────
+    let fileHandle  = null;   // FileSystemFileHandle for the CSV
+    let submissions = [];     // in-memory array, source of truth
+
+    // ── IndexedDB — persist file handle across refreshes ─────────
+    const IDB_NAME = "apa_gala_db", IDB_STORE = "handles", IDB_KEY = "dataFile";
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore(IDB_STORE);
+        req.onsuccess  = e => resolve(e.target.result);
+        req.onerror    = e => reject(e.target.error);
+      });
+    }
+    async function saveHandleToIDB(handle) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(handle, IDB_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror    = e => reject(e.target.error);
+      });
+    }
+    async function getHandleFromIDB() {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx  = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = e => resolve(e.target.result || null);
+        req.onerror   = e => reject(e.target.error);
+      });
+    }
+    async function clearHandleFromIDB() {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).delete(IDB_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror    = e => reject(e.target.error);
+      });
+    }
+
+    // ── CSV helpers ──────────────────────────────────────────────
+    const CSV_HEADER = "Timestamp,Name,Email,Print?,Copies,Synced";
+
+    function csvField(val) {
+      const s = String(val ?? "");
+      return (s.includes(",") || s.includes('"') || s.includes("\n"))
+        ? '"' + s.replace(/"/g, '""') + '"'
+        : s;
+    }
+
+    function serializeCSV() {
+      const rows = submissions.map(s =>
+        [s.timestamp, s.name, s.email, s.print, s.copies ?? "", s.synced ? "Yes" : "No"]
+          .map(csvField).join(",")
+      );
+      return [CSV_HEADER, ...rows].join("\n");
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let cur = "", inQ = false;
+      for (const c of line) {
+        if (c === '"') { inQ = !inQ; }
+        else if (c === "," && !inQ) { result.push(cur); cur = ""; }
+        else { cur += c; }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (lines.length < 2) return [];
+      return lines.slice(1)
+        .map(line => {
+          const c = splitCSVLine(line);
+          return {
+            id:        c[0] || Date.now().toString(),
+            timestamp: c[0] || "",
+            name:      c[1] || "",
+            email:     c[2] || "",
+            print:     c[3] || "",
+            copies:    c[4] || "",
+            synced:    c[5] === "Yes"
+          };
+        })
+        .filter(s => s.name || s.email);
+    }
+
+    // ── Write CSV to disk ────────────────────────────────────────
+    async function writeCSV() {
+      if (!fileHandle) return;
+      try {
+        const writable = await fileHandle.createWritable();
+        await writable.write(serializeCSV());
+        await writable.close();
+      } catch (err) {
+        console.error("Write error:", err);
+        showToast("File write failed — check permissions.");
+      }
+    }
+
+    // ── Load file contents into memory ───────────────────────────
+    async function loadFromHandle(handle) {
+      const file = await handle.getFile();
+      const text = await file.text();
+      if (text.trim() && text.includes("Timestamp")) {
+        submissions = parseCSV(text);
+      } else {
+        submissions = [];
+        await writeCSV();   // write header to new/empty file
+      }
+      return file.name;
+    }
+
+    // ── Resume session from stored handle (called on page load) ──
+    async function resumeSession(handle) {
+      try {
+        // Re-request permission — browser requires a user gesture
+        const perm = await handle.requestPermission({ mode: "readwrite" });
+        if (perm !== "granted") {
+          updateFileBar("no-file");
+          return;
+        }
+        fileHandle = handle;
+        const name = await loadFromHandle(handle);
+        updateFileBar("ok", name);
+        renderAdminTable();
+        showToast("Session resumed: " + name);
+      } catch (err) {
+        console.error("Resume failed:", err);
+        await clearHandleFromIDB();
+        updateFileBar("no-file");
+      }
+    }
+
+    // ── Select / open data file ──────────────────────────────────
+    async function selectDataFile() {
+      if (!("showSaveFilePicker" in window)) {
+        alert("Your browser does not support the File System Access API.\n\nPlease use Google Chrome or Microsoft Edge.\n\nUntil then, submissions are held in memory and can be exported to Excel.");
+        return;
+      }
+
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: "apa_gala_signups.csv",
+          types: [{ description: "CSV File", accept: { "text/csv": [".csv"] } }]
+        });
+
+        fileHandle   = handle;
+        const name   = await loadFromHandle(handle);
+        await saveHandleToIDB(handle);
+        updateFileBar("ok", name);
+        renderAdminTable();
+        showToast("Data file ready: " + name);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error(err);
+          showToast("Could not open file.");
+        }
+      }
+    }
+
+    // ── File bar UI ──────────────────────────────────────────────
+    function updateFileBar(state, filename) {
+      const bar    = document.getElementById("fileBar");
+      const status = document.getElementById("fileStatus");
+      const btn    = document.getElementById("fileBarBtn");
+
+      if (state === "ok") {
+        bar.className    = "file-ok";
+        status.textContent = "✓ Saving to: " + filename;
+        btn.textContent  = "Change File";
+      } else if (state === "resume") {
+        bar.className    = "resume";
+        status.textContent = "Last session file found: " + filename + " — resume to continue saving.";
+        btn.textContent  = "Resume Session";
+      } else {
+        bar.className    = "no-file";
+        status.textContent = "⚠ No data file selected — click to choose where submissions are saved.";
+        btn.textContent  = "Select Data File";
+      }
+    }
+
+    // ── Toast ────────────────────────────────────────────────────
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("visible"), 3000);
+    }
+
+    // ── Validation helpers ───────────────────────────────────────
+    function setError(inputId, errorId, condition) {
+      const input = document.getElementById(inputId);
+      const msg   = document.getElementById(errorId);
+      if (condition) {
+        input.classList.add("input-error");
+        msg.classList.add("visible");
+        return true;
+      } else {
+        input.classList.remove("input-error");
+        msg.classList.remove("visible");
+        return false;
+      }
+    }
+
+    document.getElementById("name").addEventListener("input",  () => setError("name",  "nameError",  false));
+    document.getElementById("email").addEventListener("input", () => setError("email", "emailError", false));
+
+    // ── Copies field ─────────────────────────────────────────────
+    const copiesGroup = document.getElementById("copiesGroup");
+    const copiesInput = document.getElementById("copies");
+
+    document.querySelectorAll('input[name="print"]').forEach(radio => {
+      radio.addEventListener("change", function () {
+        if (this.value === "Yes") {
+          copiesGroup.classList.add("visible");
+          copiesInput.required = true;
+        } else {
+          copiesGroup.classList.remove("visible");
+          copiesInput.required = false;
+          copiesInput.value = "1";
+        }
+      });
+    });
+
+    // ── Form submit ──────────────────────────────────────────────
+    document.getElementById("signupForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const nameVal  = document.getElementById("name").value.trim();
+      const emailVal = document.getElementById("email").value.trim();
+      const printVal = document.querySelector('input[name="print"]:checked')?.value;
+      const printErr = document.getElementById("printError");
+
+      let hasError = false;
+      hasError = setError("name",  "nameError",  !nameVal) || hasError;
+      hasError = setError("email", "emailError", !emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) || hasError;
+      if (!printVal) { printErr.classList.add("visible");    hasError = true; }
+      else           { printErr.classList.remove("visible"); }
+      if (hasError) { document.querySelector(".input-error")?.focus(); return; }
+
+      const entry = {
+        id:        Date.now().toString(),
+        timestamp: new Date().toISOString(),
+        name:      nameVal,
+        email:     emailVal,
+        print:     printVal,
+        copies:    printVal === "Yes" ? (parseInt(copiesInput.value) || 1) : "",
+        synced:    false
+      };
+
+      submissions.push(entry);
+
+      if (fileHandle) {
+        await writeCSV();
+        showToast("Saved to file!");
+      } else {
+        showToast("Saved in memory — select a data file to persist to disk.");
+      }
+
+      this.reset();
+      // Yes is the default — keep copies field visible and required
+      copiesGroup.classList.add("visible");
+      copiesInput.required = true;
+      copiesInput.value = "1";
+      printErr.classList.remove("visible");
+      renderAdminTable();
+    });
+
+    // ── Admin panel toggle ───────────────────────────────────────
+    document.getElementById("adminToggle").addEventListener("click", function () {
+      const body = document.getElementById("adminBody");
+      const open = body.classList.toggle("open");
+      this.classList.toggle("open", open);
+      this.setAttribute("aria-expanded", open);
+    });
+
+    // ── Render table ─────────────────────────────────────────────
+    function escapeHTML(str) {
+      const d = document.createElement("div");
+      d.appendChild(document.createTextNode(String(str)));
+      return d.innerHTML;
+    }
+
+    function renderAdminTable() {
+      document.getElementById("submissionCount").textContent = submissions.length;
+      const tbody = document.getElementById("submissionsBody");
+
+      if (submissions.length === 0) {
+        tbody.innerHTML = '<tr><td class="empty-msg" colspan="6">No submissions yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = [...submissions].reverse().map(s => {
+        const time = new Date(s.timestamp).toLocaleString([], {
+          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        const syncedHtml = s.synced
+          ? '<span class="dot dot-green"></span>Yes'
+          : '<span class="dot dot-amber"></span>No';
+        return `<tr>
+          <td style="white-space:nowrap;color:#aaa">${time}</td>
+          <td>${escapeHTML(s.name)}</td>
+          <td>${escapeHTML(s.email)}</td>
+          <td>${escapeHTML(s.print)}</td>
+          <td>${s.copies !== "" ? escapeHTML(s.copies) : "—"}</td>
+          <td>${syncedHtml}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    // ── Export to Excel ──────────────────────────────────────────
+    function exportToExcel() {
+      if (typeof XLSX === "undefined") {
+        alert("SheetJS not found.\n\nDownload xlsx.full.min.js and place it in the same folder as this file.");
+        return;
+      }
+      if (submissions.length === 0) { alert("No submissions to export yet."); return; }
+
+      const rows = submissions.map(s => ({
+        "Timestamp": s.timestamp,
+        "Name":      s.name,
+        "Email":     s.email,
+        "Print?":    s.print,
+        "Copies":    s.copies !== "" ? s.copies : "",
+        "Synced":    s.synced ? "Yes" : "No"
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch:22 },{ wch:26 },{ wch:32 },{ wch:8 },{ wch:8 },{ wch:8 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Sign-Ups");
+      XLSX.writeFile(wb, CONFIG.EXPORT_FILENAME);
+      showToast("Excel file downloaded.");
+    }
+
+    // ── Sync to Google Sheets ────────────────────────────────────
+    async function syncToGoogleSheets() {
+      if (!CONFIG.APPS_SCRIPT_URL) {
+        alert("Google Sheets sync not configured.\n\nPaste your Apps Script Web App URL into CONFIG.APPS_SCRIPT_URL at the top of the <script> block.\nSee apps-script.gs for setup steps.");
+        return;
+      }
+
+      const unsynced = submissions.filter(s => !s.synced);
+      if (unsynced.length === 0) { showToast("All submissions already synced."); return; }
+
+      const btn = document.getElementById("syncBtn");
+      btn.disabled = true;
+      btn.textContent = "Syncing…";
+
+      let successCount = 0;
+      const succeeded = new Set();
+
+      for (const entry of unsynced) {
+        try {
+          const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+            method:  "POST",
+            headers: { "Content-Type": "text/plain" },
+            body:    JSON.stringify({
+              timestamp: entry.timestamp,
+              name:      entry.name,
+              email:     entry.email,
+              print:     entry.print,
+              copies:    entry.copies !== "" ? entry.copies : ""
+            })
+          });
+          if (res.ok) { succeeded.add(entry.id); successCount++; }
+        } catch (err) {
+          console.error("Sync error for entry", entry.id, err);
+        }
+      }
+
+      // Mark synced in memory and persist to file
+      submissions = submissions.map(s =>
+        succeeded.has(s.id) ? { ...s, synced: true } : s
+      );
+      if (fileHandle) await writeCSV();
+
+      renderAdminTable();
+      btn.disabled = false;
+      btn.textContent = "Sync to Google Sheets";
+      showToast(`Synced ${successCount} of ${unsynced.length} entry(s).`);
+    }
+
+    // ── File bar button action (context-aware) ───────────────────
+    let pendingResumeHandle = null;
+
+    function fileBarAction() {
+      if (pendingResumeHandle) {
+        resumeSession(pendingResumeHandle);
+        pendingResumeHandle = null;
+      } else {
+        selectDataFile();
+      }
+    }
+
+    // ── Init ─────────────────────────────────────────────────────
+    copiesGroup.classList.add("visible");
+    copiesInput.required = true;
+    renderAdminTable();
+
+    // Check IDB for a previously used file handle
+    (async () => {
+      try {
+        const stored = await getHandleFromIDB();
+        if (!stored) return;
+        const perm = await stored.queryPermission({ mode: "readwrite" });
+        if (perm === "granted") {
+          // Permission still active — resume silently
+          await resumeSession(stored);
+        } else {
+          // Need user gesture — show resume prompt
+          const file = await stored.getFile();
+          pendingResumeHandle = stored;
+          updateFileBar("resume", file.name);
+        }
+      } catch (err) {
+        // Stored handle no longer valid (file moved/deleted)
+        await clearHandleFromIDB();
+      }
+    })();
+  </script>
+</body>
+</html>
